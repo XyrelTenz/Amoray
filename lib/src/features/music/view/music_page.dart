@@ -179,7 +179,7 @@ class _CircularMusicCarousel extends StatelessWidget {
         final cardWidth = math.min(carouselWidth * 0.68, 255.0);
         final centerPage = page.round();
         final visiblePages =
-            List<int>.generate(9, (index) => centerPage + index - 4)
+            List<int>.generate(7, (index) => centerPage + index - 3)
               ..sort((first, second) {
                 final firstDistance = (first - page).abs();
                 final secondDistance = (second - page).abs();
@@ -203,7 +203,7 @@ class _CircularMusicCarousel extends StatelessWidget {
                       ),
                     ),
                     for (final pageIndex in visiblePages)
-                      if ((pageIndex - page).abs() <= 3.25)
+                      if ((pageIndex - page).abs() <= 2.25)
                         _OrbitTrackCard(
                           key: ValueKey(pageIndex),
                           pageIndex: pageIndex,
@@ -269,10 +269,10 @@ class _OrbitTrackCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final distance = pageIndex - page;
-    final absoluteDistance = distance.abs().clamp(0.0, 3.25).toDouble();
+    final absoluteDistance = distance.abs().clamp(0.0, 2.25).toDouble();
     final scale = _cardScale(distance);
-    final baseOpacity = (1 - absoluteDistance * 0.2).clamp(0.0, 1.0);
-    final edgeFade = ((3.25 - absoluteDistance) / 0.25).clamp(0.0, 1.0);
+    final baseOpacity = (1 - absoluteDistance * 0.28).clamp(0.0, 1.0);
+    final edgeFade = ((2.25 - absoluteDistance) / 0.25).clamp(0.0, 1.0);
     final opacity = baseOpacity * edgeFade;
     final position = orbit.positionFor(distance);
 
@@ -556,13 +556,13 @@ class _MusicOrbitGeometry {
 
   factory _MusicOrbitGeometry.fromSize(Size size) {
     return _MusicOrbitGeometry(
-      center: Offset(size.width * 0.04, size.height * 0.5),
-      horizontalRadius: size.width * 0.62,
-      verticalRadius: size.height * 0.49,
+      center: Offset(0, size.height * 0.5),
+      horizontalRadius: size.width * 0.66,
+      verticalRadius: size.height * 0.5,
     );
   }
 
-  static const double _angleStep = math.pi / 8;
+  static const double _angleStep = math.pi / 6;
 
   final Offset center;
   final double horizontalRadius;
@@ -575,7 +575,7 @@ class _MusicOrbitGeometry {
   );
 
   Offset positionFor(double distance) {
-    final angle = distance.clamp(-4.0, 4.0).toDouble() * _angleStep;
+    final angle = distance.clamp(-3.0, 3.0).toDouble() * _angleStep;
     return Offset(
       center.dx + horizontalRadius * math.cos(angle),
       center.dy + verticalRadius * math.sin(angle),
