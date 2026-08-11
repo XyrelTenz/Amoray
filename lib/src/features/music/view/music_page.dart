@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:amoray/src/core/theme/app_theme.dart';
@@ -22,10 +23,13 @@ class _MusicPageState extends State<MusicPage> {
     _MusicTrack(title: 'Soft morning', artist: 'Active playlist'),
     _MusicTrack(title: 'Quiet rain', artist: 'Calm collection'),
     _MusicTrack(title: 'Warm memories', artist: 'Favorite songs'),
+    _MusicTrack(title: 'Golden hour', artist: 'Sunset collection'),
+    _MusicTrack(title: 'Still waters', artist: 'Evening calm'),
   ];
 
   late final PageController _pageController;
   late double _page;
+  bool _isWheelAnimating = false;
 
   @override
   void initState() {
@@ -57,6 +61,30 @@ class _MusicPageState extends State<MusicPage> {
 
   void _selectTrack(int index) {
     context.read<MusicCubit>().selectTrack(index);
+  }
+
+  void _handlePointerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
+
+    GestureBinding.instance.pointerSignalResolver.register(
+      event,
+      (resolvedEvent) {
+        if (_isWheelAnimating || !_pageController.hasClients) return;
+
+        final scrollEvent = resolvedEvent as PointerScrollEvent;
+        final currentPage = _pageController.page?.round() ?? _page.round();
+        final nextPage = currentPage + scrollEvent.scrollDelta.dy.sign.toInt();
+        _isWheelAnimating = true;
+
+        _pageController
+            .animateToPage(
+              nextPage,
+              duration: const Duration(milliseconds: 360),
+              curve: Curves.easeOutCubic,
+            )
+            .whenComplete(() => _isWheelAnimating = false);
+      },
+    );
   }
 
   @override
@@ -97,7 +125,10 @@ class _MusicPageState extends State<MusicPage> {
                     tracks: _tracks,
                     controller: _pageController,
                     page: _page,
+                    isPlaying: state.isPlaying,
                     onTrackSelected: _selectTrack,
+                    onPointerSignal: _handlePointerSignal,
+                    onTogglePlayback: context.read<MusicCubit>().togglePlayback,
                   ),
                 ),
                 Positioned(
@@ -124,13 +155,19 @@ class _CircularMusicCarousel extends StatelessWidget {
     required this.tracks,
     required this.controller,
     required this.page,
+    required this.isPlaying,
     required this.onTrackSelected,
+    required this.onPointerSignal,
+    required this.onTogglePlayback,
   });
 
   final List<_MusicTrack> tracks;
   final PageController controller;
   final double page;
+  final bool isPlaying;
   final ValueChanged<int> onTrackSelected;
+  final ValueChanged<PointerSignalEvent> onPointerSignal;
+  final VoidCallback onTogglePlayback;
 
   @override
   Widget build(BuildContext context) {
@@ -142,7 +179,7 @@ class _CircularMusicCarousel extends StatelessWidget {
         final cardWidth = math.min(carouselWidth * 0.68, 255.0);
         final centerPage = page.round();
         final visiblePages =
-            List<int>.generate(7, (index) => centerPage + index - 3)
+            List<int>.generate(9, (index) => centerPage + index - 4)
               ..sort((first, second) {
                 final firstDistance = (first - page).abs();
                 final secondDistance = (second - page).abs();
@@ -154,40 +191,56 @@ class _CircularMusicCarousel extends StatelessWidget {
             width: carouselWidth,
             height: constraints.maxHeight,
             child: ClipRect(
-              child: Stack(
-                clipBehavior: Clip.hardEdge,
-                children: [
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: CustomPaint(painter: const _MusicOrbitPainter()),
+              child: Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerSignal: onPointerSignal,
+                child: Stack(
+                  clipBehavior: Clip.hardEdge,
+                  children: [
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(painter: const _MusicOrbitPainter()),
+                      ),
                     ),
-                  ),
-                  for (final pageIndex in visiblePages)
-                    if ((pageIndex - page).abs() <= 2.35)
-                      _OrbitTrackCard(
-                        key: ValueKey(pageIndex),
-                        pageIndex: pageIndex,
-                        page: page,
+                    for (final pageIndex in visiblePages)
+                      if ((pageIndex - page).abs() <= 3.25)
+                        _OrbitTrackCard(
+                          key: ValueKey(pageIndex),
+                          pageIndex: pageIndex,
+                          page: page,
+                          cardWidth: cardWidth,
+                          orbit: orbit,
+                          track: tracks[pageIndex % tracks.length],
+                        ),
+                    Positioned.fill(
+                      child: PageView.builder(
+                        controller: controller,
+                        scrollDirection: Axis.vertical,
+                        clipBehavior: Clip.none,
+                        physics: const BouncingScrollPhysics(
+                          parent: PageScrollPhysics(),
+                        ),
+                        onPageChanged: (pageIndex) {
+                          onTrackSelected(pageIndex % tracks.length);
+                        },
+                        itemBuilder: (context, pageIndex) => Listener(
+                          behavior: HitTestBehavior.opaque,
+                          onPointerSignal: onPointerSignal,
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
+                    ),
+                    if ((centerPage - page).abs() < 0.42)
+                      _OrbitPlaybackControl(
+                        position: orbit.positionFor(centerPage - page),
                         cardWidth: cardWidth,
-                        orbit: orbit,
-                        track: tracks[pageIndex % tracks.length],
+                        cardScale: _cardScale(centerPage - page),
+                        opacity: 1 - (centerPage - page).abs() / 0.42,
+                        isPlaying: isPlaying,
+                        onPressed: onTogglePlayback,
                       ),
-                  Positioned.fill(
-                    child: PageView.builder(
-                      controller: controller,
-                      scrollDirection: Axis.vertical,
-                      clipBehavior: Clip.none,
-                      physics: const BouncingScrollPhysics(
-                        parent: PageScrollPhysics(),
-                      ),
-                      onPageChanged: (pageIndex) {
-                        onTrackSelected(pageIndex % tracks.length);
-                      },
-                      itemBuilder: (context, pageIndex) =>
-                          const SizedBox.expand(),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -216,10 +269,11 @@ class _OrbitTrackCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final distance = pageIndex - page;
-    final absoluteDistance = distance.abs().clamp(0.0, 2.35).toDouble();
-    final prominence = (1 - absoluteDistance).clamp(0.0, 1.0).toDouble();
-    final scale = lerpDouble(0.66, 1, prominence)!;
-    final opacity = (1 - absoluteDistance * 0.28).clamp(0.12, 1.0);
+    final absoluteDistance = distance.abs().clamp(0.0, 3.25).toDouble();
+    final scale = _cardScale(distance);
+    final baseOpacity = (1 - absoluteDistance * 0.2).clamp(0.0, 1.0);
+    final edgeFade = ((3.25 - absoluteDistance) / 0.25).clamp(0.0, 1.0);
+    final opacity = baseOpacity * edgeFade;
     final position = orbit.positionFor(distance);
 
     return Positioned(
@@ -234,6 +288,63 @@ class _OrbitTrackCard extends StatelessWidget {
               width: cardWidth,
               track: track,
               isSelected: absoluteDistance < 0.5,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+double _cardScale(double distance) {
+  final prominence = (1 - distance.abs()).clamp(0.0, 1.0).toDouble();
+  return lerpDouble(0.66, 1, prominence)!;
+}
+
+class _OrbitPlaybackControl extends StatelessWidget {
+  const _OrbitPlaybackControl({
+    required this.position,
+    required this.cardWidth,
+    required this.cardScale,
+    required this.opacity,
+    required this.isPlaying,
+    required this.onPressed,
+  });
+
+  static const double _size = 38;
+
+  final Offset position;
+  final double cardWidth;
+  final double cardScale;
+  final double opacity;
+  final bool isPlaying;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scaledCardRight = position.dx + cardWidth * cardScale / 2;
+
+    return Positioned(
+      left: scaledCardRight - _size - 16,
+      top: position.dy - _size / 2,
+      child: Opacity(
+        opacity: opacity.clamp(0.0, 1.0),
+        child: Tooltip(
+          message: isPlaying ? 'Pause' : 'Play',
+          child: Material(
+            color: AppColors.text,
+            shape: const CircleBorder(),
+            child: InkWell(
+              onTap: onPressed,
+              customBorder: const CircleBorder(),
+              child: SizedBox.square(
+                dimension: _size,
+                child: Icon(
+                  isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  color: AppColors.surface,
+                  size: 21,
+                ),
+              ),
             ),
           ),
         ),
@@ -321,6 +432,7 @@ class _MusicTrackCard extends StatelessWidget {
               ],
             ),
           ),
+          if (isSelected) const SizedBox(width: 44),
         ],
       ),
     );
@@ -444,13 +556,13 @@ class _MusicOrbitGeometry {
 
   factory _MusicOrbitGeometry.fromSize(Size size) {
     return _MusicOrbitGeometry(
-      center: Offset(size.width * 0.04, size.height * 0.53),
+      center: Offset(size.width * 0.04, size.height * 0.5),
       horizontalRadius: size.width * 0.62,
-      verticalRadius: size.height * 0.53,
+      verticalRadius: size.height * 0.49,
     );
   }
 
-  static const double _angleStep = math.pi / 5;
+  static const double _angleStep = math.pi / 8;
 
   final Offset center;
   final double horizontalRadius;
@@ -463,7 +575,7 @@ class _MusicOrbitGeometry {
   );
 
   Offset positionFor(double distance) {
-    final angle = distance.clamp(-2.5, 2.5).toDouble() * _angleStep;
+    final angle = distance.clamp(-4.0, 4.0).toDouble() * _angleStep;
     return Offset(
       center.dx + horizontalRadius * math.cos(angle),
       center.dy + verticalRadius * math.sin(angle),
