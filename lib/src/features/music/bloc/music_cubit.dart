@@ -8,7 +8,7 @@ class MusicCubit extends Cubit<MusicState> {
     emit(state.copyWith(isPlaying: !state.isPlaying));
   }
 
-  void selectCategory(String category) {
-    emit(state.copyWith(selectedCategory: category));
+  void selectTrack(int index) {
+    emit(state.copyWith(selectedTrackIndex: index, isPlaying: false));
   }
 }

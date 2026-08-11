@@ -1,22 +1,20 @@
 import 'package:equatable/equatable.dart';
 
 class MusicState extends Equatable {
-  const MusicState({required this.isPlaying, required this.selectedCategory});
+  const MusicState({required this.isPlaying, required this.selectedTrackIndex});
 
-  const MusicState.initial()
-    : isPlaying = false,
-      selectedCategory = 'Your playlists';
+  const MusicState.initial() : isPlaying = false, selectedTrackIndex = 2;
 
   final bool isPlaying;
-  final String selectedCategory;
+  final int selectedTrackIndex;
 
-  MusicState copyWith({bool? isPlaying, String? selectedCategory}) {
+  MusicState copyWith({bool? isPlaying, int? selectedTrackIndex}) {
     return MusicState(
       isPlaying: isPlaying ?? this.isPlaying,
-      selectedCategory: selectedCategory ?? this.selectedCategory,
+      selectedTrackIndex: selectedTrackIndex ?? this.selectedTrackIndex,
     );
   }
 
   @override
-  List<Object> get props => [isPlaying, selectedCategory];
+  List<Object> get props => [isPlaying, selectedTrackIndex];
 }
