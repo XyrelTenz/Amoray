@@ -18,13 +18,16 @@ class MusicPage extends StatefulWidget {
 class _MusicPageState extends State<MusicPage> {
   static const int _loopAnchor = 1000;
   static const List<_MusicTrack> _tracks = [
-    _MusicTrack(title: 'Evening glow', artist: 'Amoray mix'),
-    _MusicTrack(title: 'Slow dancing', artist: 'Gentle moments'),
-    _MusicTrack(title: 'Soft morning', artist: 'Active playlist'),
-    _MusicTrack(title: 'Quiet rain', artist: 'Calm collection'),
-    _MusicTrack(title: 'Warm memories', artist: 'Favorite songs'),
-    _MusicTrack(title: 'Golden hour', artist: 'Sunset collection'),
-    _MusicTrack(title: 'Still waters', artist: 'Evening calm'),
+    _MusicTrack(title: 'Golden Hour', artist: 'JVKE'),
+    _MusicTrack(title: 'Supermarket Flowers', artist: 'Ed Sheeran'),
+    _MusicTrack(title: 'How to Save a Life', artist: 'The Fray'),
+    _MusicTrack(title: 'I Love You So', artist: 'The Walters'),
+    _MusicTrack(title: 'Until I Found You', artist: 'Stephen Sanchez'),
+    _MusicTrack(title: 'Here With Me', artist: 'd4vd'),
+    _MusicTrack(title: 'Line Without a Hook', artist: 'Ricky Montgomery'),
+    _MusicTrack(title: 'Another Love', artist: 'Tom Odell'),
+    _MusicTrack(title: 'The Night We Met', artist: 'Lord Huron'),
+    _MusicTrack(title: 'Those Eyes', artist: 'New West'),
   ];
 
   late final PageController _pageController;
@@ -66,25 +69,24 @@ class _MusicPageState extends State<MusicPage> {
   void _handlePointerSignal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
 
-    GestureBinding.instance.pointerSignalResolver.register(
-      event,
-      (resolvedEvent) {
-        if (_isWheelAnimating || !_pageController.hasClients) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, (
+      resolvedEvent,
+    ) {
+      if (_isWheelAnimating || !_pageController.hasClients) return;
 
-        final scrollEvent = resolvedEvent as PointerScrollEvent;
-        final currentPage = _pageController.page?.round() ?? _page.round();
-        final nextPage = currentPage + scrollEvent.scrollDelta.dy.sign.toInt();
-        _isWheelAnimating = true;
+      final scrollEvent = resolvedEvent as PointerScrollEvent;
+      final currentPage = _pageController.page?.round() ?? _page.round();
+      final nextPage = currentPage + scrollEvent.scrollDelta.dy.sign.toInt();
+      _isWheelAnimating = true;
 
-        _pageController
-            .animateToPage(
-              nextPage,
-              duration: const Duration(milliseconds: 360),
-              curve: Curves.easeOutCubic,
-            )
-            .whenComplete(() => _isWheelAnimating = false);
-      },
-    );
+      _pageController
+          .animateToPage(
+            nextPage,
+            duration: const Duration(milliseconds: 360),
+            curve: Curves.easeOutCubic,
+          )
+          .whenComplete(() => _isWheelAnimating = false);
+    });
   }
 
   @override
